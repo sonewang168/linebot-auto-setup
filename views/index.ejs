@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LINE Bot 一鍵設定 ✦ 評語魔法師</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">✦</div>
+        <span>評語魔法師</span>
+      </div>
+      <div class="header-badge">一鍵自動設定</div>
+    </header>
+
+    <!-- Progress Steps -->
+    <div class="progress-container">
+      <div class="progress-steps">
+        <div class="progress-step active" data-step="1">
+          <div class="step-icon"><i class="fab fa-google"></i></div>
+          <div class="step-label">連結 Google</div>
+        </div>
+        <div class="progress-line"></div>
+        <div class="progress-step" data-step="2">
+          <div class="step-icon"><i class="fab fa-line"></i></div>
+          <div class="step-label">設定 LINE</div>
+        </div>
+        <div class="progress-line"></div>
+        <div class="progress-step" data-step="3">
+          <div class="step-icon"><i class="fas fa-brain"></i></div>
+          <div class="step-label">AI 設定</div>
+        </div>
+        <div class="progress-line"></div>
+        <div class="progress-step" data-step="4">
+          <div class="step-icon"><i class="fas fa-rocket"></i></div>
+          <div class="step-label">完成</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Step 1: Google -->
+      <section class="step-section active" id="step-1">
+        <div class="step-card">
+          <div class="step-header">
+            <div class="step-number">1</div>
+            <div>
+              <h2>連結 Google 帳號</h2>
+              <p>授權存取 Google Drive、試算表和 Apps Script</p>
+            </div>
+          </div>
+
+          <div class="connection-box" id="google-status">
+            <% if (googleConnected) { %>
+              <div class="connection-connected">
+                <div class="connection-icon success">
+                  <i class="fas fa-check"></i>
+                </div>
+                <div class="connection-info">
+                  <div class="connection-title">已連結 Google</div>
+                  <div class="connection-email"><%= user?.googleEmail %></div>
+                </div>
+                <a href="/auth/google/logout" class="btn btn-ghost btn-sm">中斷連結</a>
+              </div>
+            <% } else { %>
+              <div class="connection-pending">
+                <div class="connection-icon">
+                  <i class="fab fa-google"></i>
+                </div>
+                <div class="connection-info">
+                  <div class="connection-title">Google 帳號</div>
+                  <div class="connection-desc">需要授權以自動建立資源</div>
+                </div>
+                <a href="/auth/google" class="btn btn-primary">
+                  <i class="fab fa-google"></i> 連結 Google
+                </a>
+              </div>
+            <% } %>
+          </div>
+
+          <div class="permissions-list">
+            <div class="permission-item">
+              <i class="fas fa-table"></i>
+              <span>建立試算表記錄回饋</span>
+            </div>
+            <div class="permission-item">
+              <i class="fas fa-folder"></i>
+              <span>建立資料夾存放學生檔案</span>
+            </div>
+            <div class="permission-item">
+              <i class="fas fa-code"></i>
+              <span>部署 Apps Script 處理請求</span>
+            </div>
+          </div>
+
+          <div class="step-actions">
+            <button class="btn btn-primary btn-lg" onclick="nextStep()" <% if (!googleConnected) { %>disabled<% } %>>
+              下一步 <i class="fas fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: LINE -->
+      <section class="step-section" id="step-2">
+        <div class="step-card">
+          <div class="step-header">
+            <div class="step-number">2</div>
+            <div>
+              <h2>設定 LINE Bot</h2>
+              <p>輸入 Messaging API 的 Channel Access Token</p>
+            </div>
+          </div>
+
+          <div class="connection-box" id="line-status">
+            <div class="connection-pending" id="line-pending">
+              <div class="connection-icon line">
+                <i class="fab fa-line"></i>
+              </div>
+              <div class="connection-info" style="flex: 1;">
+                <div class="connection-title">LINE Bot Token</div>
+                <div class="form-group" style="margin-top: 0.75rem; margin-bottom: 0;">
+                  <input type="password" class="form-input" id="line-token" 
+                         placeholder="請貼上 Channel Access Token">
+                </div>
+              </div>
+              <button class="btn btn-success" onclick="verifyLineToken()">
+                <i class="fas fa-check"></i> 驗證
+              </button>
+            </div>
+            <div class="connection-connected" id="line-connected" style="display: none;">
+              <div class="connection-icon success">
+                <i class="fas fa-check"></i>
+              </div>
+              <div class="connection-info">
+                <div class="connection-title">已連結 LINE Bot</div>
+                <div class="connection-email" id="line-bot-name"></div>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="disconnectLine()">中斷連結</button>
+            </div>
+          </div>
+
+          <div class="help-box">
+            <div class="help-title"><i class="fas fa-question-circle"></i> 如何取得 Token？</div>
+            <ol class="help-steps">
+              <li>前往 <a href="https://developers.line.biz/console/" target="_blank">LINE Developers Console</a></li>
+              <li>選擇或建立 Messaging API Channel</li>
+              <li>在 Messaging API 分頁點選「Issue」產生 Token</li>
+            </ol>
+          </div>
+
+          <div class="step-actions">
+            <button class="btn btn-ghost" onclick="prevStep()">
+              <i class="fas fa-arrow-left"></i> 上一步
+            </button>
+            <button class="btn btn-primary btn-lg" id="step2-next" onclick="nextStep()" disabled>
+              下一步 <i class="fas fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3: AI Settings -->
+      <section class="step-section" id="step-3">
+        <div class="step-card">
+          <div class="step-header">
+            <div class="step-number">3</div>
+            <div>
+              <h2>AI 與回饋設定</h2>
+              <p>選擇 AI 服務並自訂回饋格式</p>
+            </div>
+          </div>
+
+          <!-- AI Provider -->
+          <div class="form-section">
+            <label class="form-label">AI 服務</label>
+            <div class="ai-grid">
+              <label class="ai-option" data-provider="groq">
+                <input type="radio" name="ai-provider" value="groq">
+                <div class="ai-option-content">
+                  <span class="ai-dot groq"></span>
+                  <div>
+                    <div class="ai-name">Groq</div>
+                    <div class="ai-desc">免費快速，推薦新手</div>
+                  </div>
+                </div>
+              </label>
+              <label class="ai-option" data-provider="gemini">
+                <input type="radio" name="ai-provider" value="gemini">
+                <div class="ai-option-content">
+                  <span class="ai-dot gemini"></span>
+                  <div>
+                    <div class="ai-name">Gemini</div>
+                    <div class="ai-desc">Google AI，有免費額度</div>
+                  </div>
+                </div>
+              </label>
+              <label class="ai-option" data-provider="openai">
+                <input type="radio" name="ai-provider" value="openai">
+                <div class="ai-option-content">
+                  <span class="ai-dot openai"></span>
+                  <div>
+                    <div class="ai-name">OpenAI</div>
+                    <div class="ai-desc">GPT-4，品質優異</div>
+                  </div>
+                </div>
+              </label>
+              <label class="ai-option" data-provider="claude">
+                <input type="radio" name="ai-provider" value="claude">
+                <div class="ai-option-content">
+                  <span class="ai-dot claude"></span>
+                  <div>
+                    <div class="ai-name">Claude</div>
+                    <div class="ai-desc">Anthropic，細膩回饋</div>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Model & API Key -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">模型</label>
+              <select class="form-select" id="ai-model">
+                <option value="">請先選擇 AI 服務</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">API 金鑰 <span class="required">*</span></label>
+              <input type="password" class="form-input" id="api-key" placeholder="請輸入 API 金鑰">
+            </div>
+          </div>
+
+          <!-- Bot Settings -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">機器人名稱</label>
+              <input type="text" class="form-input" id="bot-name" value="AI 學習助手">
+            </div>
+            <div class="form-group">
+              <label class="form-label">觸發關鍵字</label>
+              <input type="text" class="form-input" id="keywords" value="幫我評語, 給我建議">
+            </div>
+          </div>
+
+          <!-- Feedback Options -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">回饋長度</label>
+              <div class="option-chips" id="length-options">
+                <button class="chip" data-value="50-100">簡短</button>
+                <button class="chip active" data-value="100-200">適中</button>
+                <button class="chip" data-value="200-350">詳細</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">語氣風格</label>
+              <div class="option-chips" id="tone-options">
+                <button class="chip active" data-value="溫暖親切">溫暖</button>
+                <button class="chip" data-value="專業正式">專業</button>
+                <button class="chip" data-value="熱情鼓勵">鼓勵</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rich Menu Toggle -->
+          <div class="form-group">
+            <label class="toggle-row">
+              <input type="checkbox" id="enable-richmenu">
+              <span class="toggle-label">
+                <strong>啟用圖文選單</strong>
+                <small>讓學生可以直接點選功能按鈕</small>
+              </span>
+            </label>
+            <div class="richmenu-options" id="richmenu-options" style="display: none;">
+              <div class="rm-styles">
+                <label class="rm-style selected" data-style="4">
+                  <div class="rm-preview g4"><div></div><div></div><div></div><div></div></div>
+                  <span>4 格</span>
+                </label>
+                <label class="rm-style" data-style="6">
+                  <div class="rm-preview g6"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+                  <span>6 格</span>
+                </label>
+                <label class="rm-style" data-style="3">
+                  <div class="rm-preview g3"><div></div><div></div><div></div></div>
+                  <span>3 格</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-actions">
+            <button class="btn btn-ghost" onclick="prevStep()">
+              <i class="fas fa-arrow-left"></i> 上一步
+            </button>
+            <button class="btn btn-primary btn-lg" onclick="startSetup()">
+              <i class="fas fa-magic"></i> 一鍵建立
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 4: Complete -->
+      <section class="step-section" id="step-4">
+        <div class="step-card">
+          <div class="step-header center">
+            <div class="complete-icon">
+              <i class="fas fa-check"></i>
+            </div>
+            <h2>設定完成！</h2>
+            <p>您的 LINE Bot 已準備就緒</p>
+          </div>
+
+          <div class="results-container" id="results">
+            <!-- Results will be inserted here -->
+          </div>
+
+          <div class="next-steps">
+            <h3>接下來...</h3>
+            <div class="next-step-item">
+              <span class="next-step-num">1</span>
+              <div>
+                <strong>加入您的 LINE Bot</strong>
+                <p>掃描 QR Code 或搜尋 Bot ID 加入好友</p>
+              </div>
+            </div>
+            <div class="next-step-item">
+              <span class="next-step-num">2</span>
+              <div>
+                <strong>傳送「幫我評語」開始使用</strong>
+                <p>上傳 PDF 或圖片，AI 會自動分析並回饋</p>
+              </div>
+            </div>
+            <div class="next-step-item">
+              <span class="next-step-num">3</span>
+              <div>
+                <strong>上傳圖文選單背景（選用）</strong>
+                <p>在 LINE Official Account Manager 上傳美化的選單圖片</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-actions center">
+            <button class="btn btn-primary btn-lg" onclick="location.reload()">
+              <i class="fas fa-plus"></i> 建立另一個 Bot
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading Overlay -->
+      <div class="loading-overlay" id="loading">
+        <div class="loading-content">
+          <div class="loading-spinner"></div>
+          <div class="loading-text" id="loading-text">正在設定中...</div>
+          <div class="loading-steps" id="loading-steps"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>Made with ❤️ for Educators · © 2026</p>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      <% if (lineConnected) { %>
+        showLineConnected('<%= user?.lineBotName || "LINE Bot" %>');
+      <% } %>
+    });
+  </script>
+</body>
+</html>
